@@ -6,24 +6,19 @@ using namespace std;
 
 struct Barang
 {
+    int id_barang;
     char nama[1000];
     float harga;
     int stok;
-
-    Barang *next;
 };
 
-Barang *head = nullptr;
-
-Barang *createBarang(char nama[], float harga, int stok)
+struct DataBarang 
 {
-    Barang *newBarang = new Barang;
-    strcpy(newBarang->nama, nama);
-    newBarang->harga = harga;
-    newBarang->stok = stok;
-    newBarang->next = nullptr;
-    return newBarang;
-}
+    Barang Data;
+    DataBarang *next;
+};
+
+DataBarang *head = nullptr;
 
 void menuUtama();
 void transaksiPelanggan();
@@ -60,11 +55,18 @@ void bacaFile()
     float harga;
     int stok;
 
-    while (fscanf(file, "%[^;];%f;%d\n", nama, &harga, &stok) == 3)
+    int hasil;
+    while ((hasil = fscanf(file, " %[^;];%f;%d", nama, &harga, &stok)) != EOF)
     {
-        Barang *baru = createBarang(nama, harga, stok);
-        baru->next = head;
-        head = baru;
+        if (hasil == 3)
+        {
+            DataBarang *baru = new DataBarang;
+            strcpy(baru->Data.nama, nama);
+            baru->Data.harga = harga;
+            baru->Data.stok = stok;
+            baru->next = head;
+            head = baru;
+        }
     }
 
     fclose(file);
@@ -79,14 +81,14 @@ void rewriteFile()
         return;
     }
 
-    Barang *bantu = head;
+    DataBarang *bantu = head;
 
     while (bantu != nullptr)
     {
         fprintf(file, "%s;%.2f;%d\n",
-                bantu->nama,
-                bantu->harga,
-                bantu->stok);
+                bantu->Data.nama,
+                bantu->Data.harga,
+                bantu->Data.stok);
         bantu = bantu->next;
     }
 
@@ -138,13 +140,13 @@ void transaksiPelanggan()
     char nama[1000];
     int jumlah;
 
-    cin.ignore();
     cout << "Masukkan nama barang: ";
+    cin.ignore();
     cin.getline(nama, 1000);
 
-    Barang *current = head;
+    DataBarang *current = head;
 
-    while (current != nullptr && strcmp(current->nama, nama) != 0)
+    while (current != nullptr && strcmp(current->Data.nama, nama) != 0)
     {
         current = current->next;
     }
@@ -155,25 +157,25 @@ void transaksiPelanggan()
         return;
     }
 
-    cout << "Harga : " << current->harga << endl;
-    cout << "Stok  : " << current->stok << endl;
+    cout << "Harga : " << current->Data.harga << endl;
+    cout << "Stok  : " << current->Data.stok << endl;
 
     cout << "Jumlah beli: ";
     cin >> jumlah;
 
-    if (jumlah > current->stok)
+    if (jumlah > current->Data.stok)
     {
         cout << "Stok tidak cukup!\n";
         return;
     }
 
-    float total = jumlah * current->harga;
-    current->stok = current->stok - jumlah;
+    float total = jumlah * current->Data.harga;
+    current->Data.stok = current->Data.stok - jumlah;
 
     rewriteFile();
 
     cout << "\n=== STRUK ===\n";
-    cout << "Nama   : " << current->nama << endl;
+    cout << "Nama   : " << current->Data.nama << endl;
     cout << "Jumlah : " << jumlah << endl;
     cout << "Total  : " << total << endl;
 
@@ -223,7 +225,7 @@ void tampilData()
 {
     sorting();
 
-    Barang *bantu = head;
+    DataBarang *bantu = head;
     if (bantu == NULL)
     {
         cout << "Belum ada data barang\n";
@@ -249,9 +251,9 @@ void tampilData()
     while (bantu != NULL)
     {
         cout << "|"
-             << left << setw(20) << bantu->nama << "|"
-             << setw(13) << bantu->harga << "|"
-             << setw(13) << bantu->stok << "|" << endl;
+             << left << setw(20) << bantu->Data.nama << "|"
+             << setw(13) << bantu->Data.harga << "|"
+             << setw(13) << bantu->Data.stok << "|" << endl;
 
         bantu = bantu->next;
     }
@@ -262,22 +264,23 @@ void tampilData()
 void cariBarang()
 {
     char keyword[1000];
-    cin.ignore();
+
     cout << "Masukkan kata kunci: ";
+    cin.ignore();
     cin.getline(keyword, 1000);
 
-    Barang *current = head;
+    DataBarang *current = head;
     int ketemu = 0;
 
     cout << "\nHasil pencarian:\n";
     while (current != nullptr)
     {
         // strstr cek apakah keyword ada di dalam nama barang
-        if (strstr(current->nama, keyword) != nullptr)
+        if (strstr(current->Data.nama, keyword) != nullptr)
         {
-            cout << "- " << current->nama
-                 << " | Harga: " << current->harga
-                 << " | Stok: " << current->stok << endl;
+            cout << "Nama\t: " << current->Data.nama << endl;
+            cout << "Harga\t: " << current->Data.harga << endl;
+            cout << "Stok\t: " << current->Data.stok << endl;
             ketemu++;
         }
         current = current->next;
@@ -291,30 +294,30 @@ void cariBarang()
 
 void sorting()
 {
-    Barang *i, *j;
+    DataBarang *i, *j;
 
     for (i = head; i != NULL; i = i->next)
     {
         for (j = i->next; j != NULL; j = j->next)
         {
-            if (strcmp(i->nama, j->nama) > 0)
+            if (strcmp(i->Data.nama, j->Data.nama) > 0)
             {
 
                 char tempNama[1000];
                 float tempHarga;
                 int tempStok;
 
-                strcpy(tempNama, i->nama);
-                tempHarga = i->harga;
-                tempStok = i->stok;
+                strcpy(tempNama, i->Data.nama);
+                tempHarga = i->Data.harga;
+                tempStok = i->Data.stok;
 
-                strcpy(i->nama, j->nama);
-                i->harga = j->harga;
-                i->stok = j->stok;
+                strcpy(i->Data.nama, j->Data.nama);
+                i->Data.harga = j->Data.harga;
+                i->Data.stok = j->Data.stok;
 
-                strcpy(j->nama, tempNama);
-                j->harga = tempHarga;
-                j->stok = tempStok;
+                strcpy(j->Data.nama, tempNama);
+                j->Data.harga = tempHarga;
+                j->Data.stok = tempStok;
             }
         }
     }
@@ -322,9 +325,6 @@ void sorting()
 
 void tambahData()
 {
-    char nama[1000];
-    float harga;
-    int stok;
     int jumlah;
 
     cout << "Jumlah data yang ingin ditambahkan: ";
@@ -332,23 +332,25 @@ void tambahData()
 
     for (int i = 0; i < jumlah; i++)
     {
+        DataBarang *newData = new DataBarang;
+
         cout << "\nData ke-" << i + 1 << endl;
+        
         cin.ignore();
 
         cout << "Masukkan nama barang: ";
-        cin.getline(nama, 1000);
+        cin.getline(newData->Data.nama, 1000);
 
         cout << "Masukkan harga barang: ";
-        cin >> harga;
+        cin >> newData->Data.harga;
 
         cout << "Masukkan stok barang: ";
-        cin >> stok;
+        cin >> newData->Data.stok;
 
-        Barang *newBarang = createBarang(nama, harga, stok);
-        newBarang->next = head;
-        head = newBarang;
+        newData->next = head;
+        head = newData;
 
-        saveFile(nama, harga, stok);
+        saveFile(newData->Data.nama, newData->Data.harga, newData->Data.stok);
         cout << "Data barang berhasil ditambahkan!" << endl;
     }
 }
@@ -360,13 +362,13 @@ void hapusData()
 
     char namaToDelete[1000];
 
-    cin.ignore();
     cout << "Masukkan nama barang yang ingin dihapus: ";
-    cin.getline(namaToDelete, 100);
+    cin.ignore();
+    cin.getline(namaToDelete, 1000);
 
-    if (strcmp(head->nama, namaToDelete) == 0)
+    if (strcmp(head->Data.nama, namaToDelete) == 0)
     {
-        Barang *toDeleteNode = head;
+        DataBarang *toDeleteNode = head;
         head = head->next;
 
         delete toDeleteNode;
@@ -374,9 +376,9 @@ void hapusData()
         return;
     }
 
-    Barang *current = head;
+    DataBarang *current = head;
 
-    while (current->next != nullptr && strcmp(current->next->nama, namaToDelete) != 0)
+    while (current->next != nullptr && strcmp(current->next->Data.nama, namaToDelete) != 0)
     {
         current = current->next;
     }
@@ -387,7 +389,7 @@ void hapusData()
         return;
     }
 
-    Barang *toDeleteNode = current->next;
+    DataBarang *toDeleteNode = current->next;
     current->next = toDeleteNode->next;
 
     delete toDeleteNode;
@@ -407,13 +409,13 @@ void updateBarang()
 
     char nama[1000];
 
-    cout << "Masukkan nama barang yang ingin diupdate: ";
     cin.ignore();
+    cout << "Masukkan nama barang yang ingin diupdate: ";
     cin.getline(nama, 1000);
 
-    Barang *current = head;
+    DataBarang *current = head;
 
-    while (current != nullptr && strcmp(current->nama, nama) != 0)
+    while (current != nullptr && strcmp(current->Data.nama, nama) != 0)
     {
         current = current->next;
     }
@@ -437,9 +439,9 @@ void updateBarang()
     cout << "Stok baru  : ";
     cin >> stokBaru;
 
-    strcpy(current->nama, namaBaru);
-    current->harga = hargaBaru;
-    current->stok = stokBaru;
+    strcpy(current->Data.nama, namaBaru);
+    current->Data.harga = hargaBaru;
+    current->Data.stok = stokBaru;
 
     rewriteFile();
 
